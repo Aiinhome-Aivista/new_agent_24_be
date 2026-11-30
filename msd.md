@@ -1,0 +1,2 @@
+sdfsgsddvs
+Seamless cross-platform experience! Testing Folder Share blew me away—connecting Windows and Android in a single connection works without a hitch. Truly effortless file sharing across operating systems.
