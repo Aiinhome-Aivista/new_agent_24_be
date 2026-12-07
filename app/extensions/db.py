@@ -1,36 +1,28 @@
 """MySQL connection pool + query helpers. All SQL is issued via repositories."""
 import time
 from contextlib import contextmanager
-import mysql.connector
-from mysql.connector import pooling
 from app.config import Config
+from app.services.db.factory import DBFactory
 
 _pool = None
+_pool_provider = None
+
+
+def reset_pool():
+    """Clear the cached connection pool so the next operation re-initializes it."""
+    global _pool, _pool_provider
+    _pool = None
+    _pool_provider = None
 
 
 def init_pool():
-    global _pool
-    if _pool is None:
-        # mysql-connector caps pool_size at 32
-        effective_pool_size = max(1, min(int(Config.MYSQL_POOL_SIZE), 32))
-        print(f"[Database] Connecting to MySQL at {Config.MYSQL_HOST}:{Config.MYSQL_PORT} (DB: {Config.MYSQL_DATABASE}, User: {Config.MYSQL_USER}, Pool Size: {effective_pool_size})...")
-        try:
-            _pool = pooling.MySQLConnectionPool(
-                pool_name="tdd_pool",
-                pool_size=effective_pool_size,
-                pool_reset_session=True,
-                host=Config.MYSQL_HOST,
-                port=Config.MYSQL_PORT,
-                database=Config.MYSQL_DATABASE,
-                user=Config.MYSQL_USER,
-                password=Config.MYSQL_PASSWORD,
-                autocommit=False,
-                connection_timeout=15,
-            )
-            print(f"[Database] Connection successful: connected to {Config.MYSQL_DATABASE} on {Config.MYSQL_HOST}:{Config.MYSQL_PORT}")
-        except Exception as e:
-            print(f"[Database] Connection failed ({Config.MYSQL_HOST}:{Config.MYSQL_PORT}): {e}")
-            raise e
+    """Initialize (or reuse) the connection pool for the active DB_PROVIDER."""
+    global _pool, _pool_provider
+    current_provider = (getattr(Config, "DB_PROVIDER", "DEFAULT") or "DEFAULT").strip().upper()
+    if _pool is None or _pool_provider != current_provider:
+        provider = DBFactory.get_provider(current_provider)
+        _pool = provider.init_pool()
+        _pool_provider = current_provider
     return _pool
 
 

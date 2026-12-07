@@ -32,13 +32,41 @@ class Config:
     JWT_ACCESS_MINUTES = int(os.getenv("JWT_ACCESS_MINUTES", "60"))
     JWT_REFRESH_DAYS = int(os.getenv("JWT_REFRESH_DAYS", "7"))
 
-    # MySQL
+    # Dynamic Providers (DEFAULT | AWS | AZURE)
+    DEPLOY = _bool("deploy", "false")
+    _RAW_CLOUD_PROVIDER = os.getenv("CLOUD_PROVIDER", "").strip().upper()
+    if _RAW_CLOUD_PROVIDER:
+        CLOUD_PROVIDER = _RAW_CLOUD_PROVIDER
+    elif DEPLOY and os.getenv("AWS_S3_BUCKET_NAME", "").strip():
+        CLOUD_PROVIDER = "AWS"
+    else:
+        CLOUD_PROVIDER = "DEFAULT"
+
+    DB_PROVIDER = (os.getenv("DB_PROVIDER", "DEFAULT") or "DEFAULT").strip().upper()
+
+    # MySQL (DB_PROVIDER=DEFAULT)
     MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
-    MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
+    MYSQL_PORT = int(os.getenv("MYSQL_PORT") or "3306")
     MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "tdd_intelligence")
     MYSQL_USER = os.getenv("MYSQL_USER", "root")
     MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
-    MYSQL_POOL_SIZE = int(os.getenv("MYSQL_POOL_SIZE", "25"))
+    MYSQL_POOL_SIZE = int(os.getenv("MYSQL_POOL_SIZE") or "25")
+
+    # AWS RDS MySQL (DB_PROVIDER=AWS)
+    AWS_RDS_HOST = os.getenv("AWS_RDS_HOST", "")
+    AWS_RDS_PORT = int(os.getenv("AWS_RDS_PORT") or "3306")
+    AWS_RDS_DATABASE = os.getenv("AWS_RDS_DATABASE", "")
+    AWS_RDS_USER = os.getenv("AWS_RDS_USER", "")
+    AWS_RDS_PASSWORD = os.getenv("AWS_RDS_PASSWORD", "")
+    AWS_RDS_POOL_SIZE = int(os.getenv("AWS_RDS_POOL_SIZE") or os.getenv("MYSQL_POOL_SIZE") or "25")
+
+    # Azure Database for MySQL (DB_PROVIDER=AZURE)
+    AZURE_DB_HOST = os.getenv("AZURE_DB_HOST", "")
+    AZURE_DB_PORT = int(os.getenv("AZURE_DB_PORT") or "3306")
+    AZURE_DB_DATABASE = os.getenv("AZURE_DB_DATABASE", "")
+    AZURE_DB_USER = os.getenv("AZURE_DB_USER", "")
+    AZURE_DB_PASSWORD = os.getenv("AZURE_DB_PASSWORD", "")
+    AZURE_DB_POOL_SIZE = int(os.getenv("AZURE_DB_POOL_SIZE") or os.getenv("MYSQL_POOL_SIZE") or "25")
 
     # Redis / Celery
     REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
@@ -65,14 +93,16 @@ class Config:
     UPLOAD_PATH = os.getenv("UPLOAD_PATH", "data/uploads")
     EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 
-    # Storage & AWS S3
-    DEPLOY = _bool("deploy", "false")
+    # Storage: AWS S3 (CLOUD_PROVIDER=AWS) & Azure Blob (CLOUD_PROVIDER=AZURE)
     AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID", "")
     AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "")
     AWS_DEFAULT_REGION = os.getenv("AWS_DEFAULT_REGION", "us-east-1")
     AWS_S3_BUCKET_NAME = os.getenv("AWS_S3_BUCKET_NAME", "")
     AWS_S3_BASE_FOLDER = os.getenv("AWS_S3_BASE_FOLDER", "Agents_Doc")
     AWS_S3_AGENT_FOLDER = os.getenv("AWS_S3_AGENT_FOLDER", "Agent_24")
+
+    AZURE_STORAGE_CONNECTION_STRING = os.getenv("AZURE_STORAGE_CONNECTION_STRING", "")
+    AZURE_CONTAINER_NAME = os.getenv("AZURE_CONTAINER_NAME", "")
 
     # RAG Chunking & Retrieval Parameters
     CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "1000"))

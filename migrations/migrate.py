@@ -8,6 +8,7 @@ backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 
 from app.config import Config
+from app.services.db.factory import DBFactory
 
 
 def run_sql_file(conn, file_path: Path):
@@ -27,15 +28,17 @@ def run_sql_file(conn, file_path: Path):
 
 
 def main():
-    print(f"Connecting to MySQL at {Config.MYSQL_HOST}:{Config.MYSQL_PORT} (DB: {Config.MYSQL_DATABASE}, User: {Config.MYSQL_USER})...")
-    conn = mysql.connector.connect(
-        host=Config.MYSQL_HOST,
-        port=Config.MYSQL_PORT,
-        user=Config.MYSQL_USER,
-        password=Config.MYSQL_PASSWORD,
-        database=Config.MYSQL_DATABASE,
-        autocommit=False,
-    )
+    provider = DBFactory.get_provider()
+    if hasattr(provider, "get_connection_config"):
+        conn_cfg = provider.get_connection_config()
+        print(
+            f"Connecting to MySQL ({Config.DB_PROVIDER}) at {conn_cfg['host']}:{conn_cfg['port']} "
+            f"(DB: {conn_cfg['database']}, User: {conn_cfg['user']})..."
+        )
+        conn = mysql.connector.connect(**conn_cfg, autocommit=False)
+    else:
+        pool = provider.init_pool()
+        conn = pool.get_connection()
 
     migrations_dir = Path(__file__).resolve().parent
     schema_file = migrations_dir / "001_schema.sql"
